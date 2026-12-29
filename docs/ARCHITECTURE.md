@@ -79,4 +79,6 @@ such core): a step waits for its slowest part, so small cores would slow the big
   (`Invalid byte sequence in conversion input`), so both it and `wtype` get `LC_ALL=C.UTF-8`.
 - The A12 has neither `dotprod` nor `i8mm`. tinyasr chooses its kernels while running; `target-cpu=native` from
   another machine would crash.
+- On CPUs with `i8mm` tinyasr relies on an offset wrapping around for a moment. Release builds are right; debug builds
+  have its overflow checks off (`Cargo.toml`).
 - iPhones since the A9 run Orchard with 16 KB pages, so the arm64 build aligns its segments to 64 KB.

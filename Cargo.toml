@@ -21,3 +21,9 @@ strip = true
 # recognition in the tests is far too slow without this
 [profile.dev.package."*"]
 opt-level = 3
+
+# On CPUs with i8mm, `Quant::block` of tinyasr takes a column offset off before it adds a larger one: right in the end,
+# but below zero in between, which a debug build would stop at.
+[profile.dev.package.tinyasr]
+opt-level = 3
+overflow-checks = false
