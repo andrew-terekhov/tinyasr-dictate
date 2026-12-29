@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-29
 
 - `tinyasr-dictate languages` lists, adds and removes languages, and downloads their models:
   [73 languages](docs/LANGUAGES.md). They may be in different models.

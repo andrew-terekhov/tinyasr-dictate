@@ -38,15 +38,15 @@ is not installed.
 
 If `vendor/tinyasr` moves to another commit, `_models` and the models' checksums in the recipe move with it, by hand.
 
-The recipe is still that of 0.1.0. The next version also needs `curl` and `gzip` in `depends`, for
-`tinyasr-dictate languages add`.
+`curl` and `gzip` are in `depends` for `tinyasr-dictate languages add`, which downloads other languages into the home
+directory.
 
 ## The first pull request
 
 Besides the directory, OrchardLinux/packages wants:
 
 - `README.md`, the table of packages: `tinyasr-dictate`, yes for both architectures, one line of what it is.
-- `CHANGELOG.md`, under *Unreleased*: `### tinyasr-dictate 0.1.0-1 (new)` and what a user would notice.
+- `CHANGELOG.md`, under *Unreleased*: `### tinyasr-dictate 0.2.0-1 (new)` and what a user would notice.
 - `NOTICE`: this program and tinyasr with its models, GPL-3.0-or-later, with their addresses.
 
 An entry in Omarchy's menu (*Setup > Defaults > Dictation*) would be a change to

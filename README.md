@@ -42,7 +42,7 @@ Two ways to install it:
     tinyasr-dictate languages add de es  # downloads the models, 30 to 40 MB each, and changes the settings
 
 Which one you speak is found out for each recording. [More about languages](docs/LANGUAGES.md), with all the codes and
-how another program can use this. The command is newer than release 0.1.0.
+how another program can use this.
 
 ## Good to know
 
