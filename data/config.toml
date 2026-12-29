@@ -1,0 +1,25 @@
+# Settings of tinyasr-dictate: ~/.config/tinyasr-dictate/config.toml.
+# These are the defaults; every line may be left out.
+
+# The languages to choose from. The model knows en, ru and uk. With one
+# language nothing is detected.
+languages = ["en", "ru"]
+
+# The longest recording, in seconds. Then it stops by itself and the rest is typed.
+max_seconds = 300
+
+# true: type each sentence as soon as it is over, while recording. The language
+# is chosen from the first seconds of speech. false: all the text at the end.
+live = true
+
+# true: divide the text into paragraphs; it is then always typed at the end.
+# Careful: in a chat or a terminal a line break is Enter.
+paragraphs = false
+
+# The recognizer's file, and the folder with the models. Without the second:
+# ~/.local/share/tinyasr/models, then /usr/share/tinyasr-dictate/models.
+model = "en-ru-uk.tzf"
+#models = "~/.local/share/tinyasr/models"
+
+# The program that types: it gets "--" and the text.
+type_command = "/usr/libexec/omarchy-wtype"

@@ -1,0 +1,9 @@
+{
+  "repository": "andrew-terekhov/tinyasr-dictate",
+  "tag": "v0.1.0",
+  "version": "0.1.0",
+  "commit": "@COMMIT@",
+  "url": "https://github.com/andrew-terekhov/tinyasr-dictate/archive/@COMMIT@.tar.gz",
+  "sha256": "@SHA256@",
+  "track": "releases"
+}

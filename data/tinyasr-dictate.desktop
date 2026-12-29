@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Dictation
+Name[ru]=Диктовка
+Comment=Start dictating, or stop
+Comment[ru]=Начать диктовку или остановить её
+Exec="@PROGRAM@" toggle
+Icon=audio-input-microphone
+Terminal=false
+StartupNotify=false
+Categories=Utility;
