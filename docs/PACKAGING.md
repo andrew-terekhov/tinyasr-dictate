@@ -33,8 +33,8 @@ is not installed.
 
 1. Set the version in `Cargo.toml` and `CHANGELOG.md`, run the tests, commit.
 2. Tag `vX.Y.Z` and make a GitHub release: `tools/pkgrepo bump` follows releases only.
-3. For the first one, put the tag's commit and the checksum of its archive in place of `@COMMIT@` and `@SHA256@` in
-   `source.json` and `PKGBUILD`. Later `bump` does it.
+3. Put the tag's commit and the checksum of its archive (`.../archive/COMMIT.tar.gz`) into `source.json` and `PKGBUILD`
+   here. In OrchardLinux/packages `bump` does it.
 
 If `vendor/tinyasr` moves to another commit, `_models` and the models' checksums in the recipe move with it, by hand.
 
