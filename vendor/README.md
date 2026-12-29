@@ -8,4 +8,5 @@ It is here because that repository's history holds the models of every version, 
 of it for each build. The version on crates.io is older than the models used here.
 
 To move to another commit, copy the same files from it, put the commit in this file and in the model URLs
-(`dist/install.sh`, `packaging/orchard/arch/PKGBUILD`, `.github/workflows/test.yml`, `README.md`), then run the tests.
+(`src/models.rs`, `build.sh`, `dist/install.sh`, `packaging/orchard/arch/PKGBUILD`, `docs/LANGUAGES.md`), make
+`src/models.txt` anew from the models, then run the tests.

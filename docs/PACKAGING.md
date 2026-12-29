@@ -38,6 +38,9 @@ is not installed.
 
 If `vendor/tinyasr` moves to another commit, `_models` and the models' checksums in the recipe move with it, by hand.
 
+The recipe is still that of 0.1.0. The next version also needs `curl` and `gzip` in `depends`, for
+`tinyasr-dictate languages add`.
+
 ## The first pull request
 
 Besides the directory, OrchardLinux/packages wants:

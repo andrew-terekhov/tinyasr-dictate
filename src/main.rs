@@ -2,6 +2,7 @@
 
 mod config;
 mod control;
+mod models;
 mod outside;
 mod recognize;
 mod text;
@@ -18,6 +19,9 @@ tinyasr-dictate status              idle, recording, recognizing or typing
 tinyasr-dictate file WAV [--lang CODE] [--live] [--stats]
                                     recognize a file; --live: sentence by sentence, as while
                                     dictating; --stats: time and memory on stderr
+tinyasr-dictate languages [all]     the languages to choose from; all: every one there is
+tinyasr-dictate languages set|add|remove CODE...
+                                    change them; a missing model is downloaded
 tinyasr-dictate type-test [TEXT]    type a sample into the focused field after 3 seconds
 tinyasr-dictate --version";
 
@@ -31,6 +35,7 @@ fn main() {
         ["cancel"] => control::cancel(),
         ["status"] => control::status(),
         ["file", ref rest @ ..] => file(rest),
+        ["languages", ref rest @ ..] => models::command(rest),
         ["type-test"] => type_test(None),
         ["type-test", text] => type_test(Some(text)),
         ["-V" | "--version"] => {

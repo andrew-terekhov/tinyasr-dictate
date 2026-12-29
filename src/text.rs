@@ -14,6 +14,11 @@ pub fn join(words: &[Word]) -> String {
     s
 }
 
+/// Whether a space goes before a sentence: not in Chinese and Japanese.
+pub fn spaced(sentence: &str) -> bool {
+    !sentence.starts_with(|c| matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ff00}'..='\u{ffef}'))
+}
+
 /// What may be typed: a line break would press Enter, so without `breaks` it becomes a space. Other control
 /// characters are never typed.
 pub fn clean(text: &str, breaks: bool) -> String {
@@ -39,6 +44,12 @@ mod tests {
         assert_eq!(join(&ws), "One, two.\n\nThree.");
         assert_eq!(clean(&join(&ws), false), "One, two. Three.");
         assert_eq!(clean(&join(&ws), true), "One, two.\n\nThree.");
+    }
+
+    #[test]
+    fn spaces_between_sentences() {
+        assert!(spaced("One.") && spaced("\u{416}") && spaced("\u{ac00}")); // Latin, Cyrillic, Korean
+        assert!(!spaced("\u{4f60}\u{597d}") && !spaced("\u{3053}") && !spaced("\u{300c}"));
     }
 
     #[test]

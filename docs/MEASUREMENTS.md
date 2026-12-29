@@ -69,3 +69,14 @@ is cut off, changed. This says nothing about noise: lowering the volume lowers t
     tinyasr-dictate file recording.wav --live --stats
 
 The second prints, for each sentence, how much audio had been heard and how much work done by then.
+
+## A language in another model
+
+Languages `en`, `ru`, `de` and `es`, in three models; the English and Russian one is loaded first. German and Spanish
+change it for another. Files, sentence by sentence, on the iPhone XR.
+
+| Speech | Load | Recognition, with the change | Memory |
+|---|---|---|---|
+| English, 11 s, no change | 0.23 s | 0.67 s | 74 MB |
+| German, 60 s | 0.24 s | 4.86 s | 107 MB |
+| Spanish, 60 s | 0.25 s | 4.74 s | 113 MB |

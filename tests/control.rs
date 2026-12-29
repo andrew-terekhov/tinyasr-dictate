@@ -260,7 +260,7 @@ fn silence_types_nothing() {
 fn failures_are_told() {
     let b = Bench::new("nomodels", "", "models = \"/nowhere\"");
     b.ok(&["start"]);
-    b.over("no model /nowhere/en-ru-uk.tzf");
+    b.over("no model /nowhere/en-ru-uk.tzf; `tinyasr-dictate languages add en ru` downloads it");
     b.recorders_gone();
 
     let b = Bench::new("nomic", "exit 1", "");
@@ -358,4 +358,22 @@ fn only_errors_are_notified_unless_asked() {
         assert_eq!(b.read("notified").matches("-p|-e").count(), expected, "{}", b.read("notified"));
         assert_eq!(b.dir.join("run/tinyasr-dictate/last.txt").exists(), fails);
     }
+}
+
+#[test]
+fn a_wrong_download_changes_nothing() {
+    let b = Bench::new("download", "", "models = \"/nowhere\"");
+    let (at, file) = (b.dir.display().to_string(), b.dir.join("config/tinyasr-dictate/config.toml"));
+    std::fs::write(&file, format!("# mine\nmodels = \"{at}/models\"\n")).unwrap();
+    std::fs::write(b.dir.join("silero_vad.onnx.gz"), "not it").unwrap();
+    let run = |args: &[&str]| b.command(env!("CARGO_BIN_EXE_tinyasr-dictate")).args(args).env("TINYASR_MODELS_URL", format!("file://{at}")).output().unwrap();
+    b.tool("curl", &format!("cp {at}/silero_vad.onnx.gz \"$4\""));
+    let o = run(&["languages", "add", "de"]);
+    assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("wrong checksum"), "{o:?}");
+    assert_eq!(std::fs::read_dir(b.dir.join("models")).unwrap().count(), 0);
+    let o = run(&["languages", "add", "xx"]);
+    assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("no model knows the language xx"));
+    assert_eq!(std::fs::read_to_string(file).unwrap(), format!("# mine\nmodels = \"{at}/models\"\n"));
+    let list = b.ok(&["languages", "all"]);
+    assert!(list.starts_with("* en ") && list.contains("  de                fr-de.tzf"), "{list}");
 }

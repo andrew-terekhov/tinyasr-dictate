@@ -1,8 +1,9 @@
 # tinyasr-dictate
 
 Offline dictation for Linux phones: press, talk, and each sentence is typed into the focused field as soon as you
-pause. Nothing leaves the device, nothing runs while you don't dictate, and no audio is written to disk. English,
-Russian and Ukrainian, with punctuation, recognized by [tinyasr](https://github.com/dkaraush/tinyasr).
+pause. Nothing leaves the device, nothing runs while you don't dictate, and no audio is written to disk. English and
+Russian from the start, [71 more languages](docs/LANGUAGES.md) with one command, recognized by
+[tinyasr](https://github.com/dkaraush/tinyasr).
 
 On an iPhone XR a minute of speech takes about 3 s of processor time and under 120 MB of memory
 ([measurements](docs/MEASUREMENTS.md)).
@@ -11,6 +12,7 @@ On an iPhone XR a minute of speech takes about 3 s of processor time and under 1
     tinyasr-dictate start|stop   the same, one at a time
     tinyasr-dictate cancel       drops the recording and what is not typed yet
     tinyasr-dictate status       idle, recording, recognizing or typing
+    tinyasr-dictate languages    the languages in use; `languages add de` adds one
     tinyasr-dictate type-test    types a sample into the focused field after 3 seconds
     tinyasr-dictate file recording.wav [--lang ru] [--live] [--stats]
 
@@ -34,6 +36,14 @@ Two ways to install it:
   `./build.sh arm64 && ./pack.sh`) and run `install.sh`; if the models are missing it says how to download them (40 MB).
   `uninstall.sh` removes everything but the models and settings you changed.
 
+## Languages
+
+    tinyasr-dictate languages all        # what there is
+    tinyasr-dictate languages add de es  # downloads the models, 30 to 40 MB each, and changes the settings
+
+Which one you speak is found out for each recording. [More about languages](docs/LANGUAGES.md), with all the codes and
+how another program can use this. The command is newer than release 0.1.0.
+
 ## Good to know
 
 - A sentence is typed when a pause follows it. Without pauses, text comes in pieces of at most 20 seconds.
@@ -50,23 +60,20 @@ Two ways to install it:
 
 `~/.config/tinyasr-dictate/config.toml`, read at each start. All lines are optional; these are the defaults:
 
-    languages = ["en", "ru"]     # to choose from; the model also knows "uk"
+    languages = ["en", "ru"]     # to choose from; better changed with `languages add`
     max_seconds = 300            # then the recording stops by itself
     live = true                  # false: all the text at the end, not sentence by sentence
     paragraphs = false           # true: with paragraphs, always at the end; a line break is Enter
     notifications = "errors"     # or "all", or "none"
-    model = "en-ru-uk.tzf"
+    model = "..."                # default: found by the languages
     models = "..."               # default: ~/.local/share/tinyasr/models, then /usr/share/tinyasr-dictate/models
     type_command = "/usr/libexec/omarchy-wtype"
-
-tinyasr has [models for more languages](https://github.com/dkaraush/tinyasr/tree/main/models). Unpack one into the
-folder, then name it in `model` and its languages in `languages`. Only the default model has been tried here.
 
 ## What it needs
 
 `pw-record` (PipeWire), `notify-send`, and a program that types its argument through the Wayland virtual keyboard.
 That is `omarchy-wtype` on Omarchy; elsewhere set `type_command` to [wtype](https://github.com/atx/wtype). It is called
-as `wtype -- TEXT`.
+as `wtype -- TEXT`. `languages add` needs `curl`, `gzip` and `sha256sum`.
 
 ## Building
 
@@ -78,6 +85,7 @@ as `wtype -- TEXT`.
 
 ## More
 
+- [Languages](docs/LANGUAGES.md)
 - [How it works](docs/ARCHITECTURE.md), with the socket other programs can ask
 - [Measurements](docs/MEASUREMENTS.md)
 - [Packaging](docs/PACKAGING.md)

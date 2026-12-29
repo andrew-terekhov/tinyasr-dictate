@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `tinyasr-dictate languages` lists, adds and removes languages, and downloads their models:
+  [73 languages](docs/LANGUAGES.md). They may be in different models.
+- The setting `model` is no longer needed: the model is found by the languages. Settings that name it still work.
+- No space between sentences in Chinese and Japanese.
+
 ## 0.1.0 - 2026-12-29
 
 First version.

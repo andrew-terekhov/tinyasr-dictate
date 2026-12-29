@@ -1,11 +1,11 @@
 //! tinylid and tinyasr: from samples to text. Everything here runs on the thread that calls it, plus one more of
 //! tinyasr's own, both on the fastest cores.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use tinyasr::{Models, Transcription, lid};
 
-use crate::{config::Config, outside::RATE, text};
+use crate::{config::Config, models, outside::RATE, text};
 
 /// How much more audio before the language is looked at again.
 const LOOK: usize = RATE / 2;
@@ -13,10 +13,13 @@ const LOOK: usize = RATE / 2;
 const SILENCE: usize = 5 * RATE;
 
 pub struct Recognizer {
-    models: Models,
-    lid: Option<lid::Model>, // None: one language, nothing to detect
-    languages: Vec<String>,
-    paragraphs: bool,
+    models: Option<Models>,        // None only while another file is loaded
+    lid: Option<lid::Model>,       // None: one language, nothing to detect
+    files: Vec<(String, PathBuf)>, // the languages, each with the model for it
+    loaded: PathBuf,
+    vad: PathBuf,
+    para: Option<Vec<u8>>,
+    threads: usize,
 }
 
 /// The cores whose capacity is close to the largest; none when the system does not tell.
@@ -44,43 +47,57 @@ fn pin() -> usize {
 }
 
 impl Recognizer {
-    /// Call it on the thread that will recognize.
+    /// Call it on the thread that will recognize. Of several models, that of the first language is loaded now.
     pub fn load(c: &Config, lang: Option<&str>) -> Result<Recognizer, String> {
         let threads = pin();
         let read = |p: &Path| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
-        let dir = c.models_dir();
-        let at = |name: &str| dir.join(name);
-        let (asr, vad) = (at(&c.model), at("silero_vad.onnx"));
-        if !asr.is_file() {
-            return Err(format!("no model {}", asr.display()));
-        }
-        let vad_bytes = read(&vad)?;
-        let mut models = Models::load_file(&asr, &vad).map_err(|e| format!("{}: {e}", asr.display()))?;
-        models.set_threads(threads);
-        if c.paragraphs {
-            let p = at("tinypar.tpar");
-            models.set_para(Some(&read(&p)?)).map_err(|e| format!("{}: {e}", p.display()))?;
-        }
         let languages = lang.map_or_else(|| c.languages.clone(), |l| vec![l.to_string()]);
-        for l in &languages {
-            Transcription::new(&models, l, 1).map_err(|_| format!("{} does not know the language {l}", c.model))?;
+        let codes: Vec<&str> = languages.iter().map(String::as_str).collect();
+        let find = |file: &str| c.find(file).ok_or_else(|| models::missing(&codes, file, &c.download_dir()));
+        let mut files = Vec::new();
+        for (l, file) in models::plan(&languages, c.model.as_deref())? {
+            files.push((l, find(&file)?));
         }
-        let lid = if languages.len() > 1 {
-            let p = at("tinylid.bin");
+        let vad = find(models::VAD)?;
+        let para = if c.paragraphs { Some(read(&find(models::PARAGRAPHS)?)?) } else { None };
+        let lid = if files.len() > 1 {
+            let p = find(models::LID)?;
             let mut m = lid::Model::from_bytes(&read(&p)?).map_err(|e| format!("{}: {e}", p.display()))?;
-            m.set_vad(&vad_bytes)?;
+            m.set_vad(&read(&vad)?)?;
             m.set_threads(threads);
             Some(m)
         } else {
             None
         };
-        Ok(Recognizer { models, lid, languages, paragraphs: c.paragraphs })
+        let mut r = Recognizer { models: None, lid, files, loaded: PathBuf::new(), vad, para, threads };
+        r.model(&languages[0])?;
+        Ok(r)
+    }
+
+    /// The model for `lang`, loaded in place of another if need be.
+    fn model(&mut self, lang: &str) -> Result<&Models, String> {
+        // tinylid may answer with a variant ("ku-Sorani") of the code asked for ("ku")
+        let file = self.files.iter().find(|(l, _)| l == lang).or_else(|| self.files.iter().find(|(l, _)| models::matches(lang, l)));
+        let file = file.map(|(_, f)| f.clone()).ok_or_else(|| format!("no model for {lang}"))?;
+        if self.models.is_none() || self.loaded != file {
+            self.models = None; // its memory first
+            let failed = |e: &str| format!("{}: {e}", file.display());
+            let mut m = Models::load_file(&file, &self.vad).map_err(failed)?;
+            m.set_threads(self.threads);
+            m.set_para(self.para.as_deref()).map_err(|e| format!("{}: {e}", models::PARAGRAPHS))?;
+            for (l, _) in self.files.iter().filter(|(_, f)| *f == file) {
+                Transcription::new(&m, l, 1).map_err(|_| failed(&format!("does not know the language {l}")))?;
+            }
+            self.loaded = file;
+            self.models = Some(m);
+        }
+        Ok(self.models.as_ref().unwrap())
     }
 
     /// Which language is spoken; None: no speech.
     fn language(&self, audio: &[f32]) -> Option<String> {
-        let Some(lid) = &self.lid else { return Some(self.languages[0].clone()) };
-        let all: Vec<&str> = self.languages.iter().map(String::as_str).collect();
+        let Some(lid) = &self.lid else { return Some(self.files[0].0.clone()) };
+        let all: Vec<&str> = self.files.iter().map(|(l, _)| l.as_str()).collect();
         lid.detect(audio, &all).map(|(l, _)| l)
     }
 
@@ -93,11 +110,12 @@ impl Recognizer {
             audio.extend(a);
         }
         let Some(lang) = self.language(&audio) else { return Ok(None) };
-        let mut t = Transcription::new(&self.models, &lang, tinyasr::DEFAULT_BEAM)?;
+        let mut t = Transcription::new(self.model(&lang)?, &lang, tinyasr::DEFAULT_BEAM)?;
         t.push(&audio);
         t.finish();
         let words: Vec<_> = t.by_ref().flatten().collect();
-        let text = text::clean(&text::join(&words), self.paragraphs);
+        drop(t);
+        let text = text::clean(&text::join(&words), self.para.is_some());
         if text.is_empty() {
             return Ok(None);
         }
@@ -130,7 +148,7 @@ impl Recognizer {
             looked = looked.min(audio.len());
         };
         self.lid = None; // 30 MB
-        let mut t = Transcription::new(&self.models, &lang, tinyasr::DEFAULT_BEAM)?;
+        let mut t = Transcription::new(self.model(&lang)?, &lang, tinyasr::DEFAULT_BEAM)?;
         let mut any = false;
         t.push(&audio);
         drop(audio);

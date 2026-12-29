@@ -1,8 +1,8 @@
 # Settings of tinyasr-dictate: ~/.config/tinyasr-dictate/config.toml.
 # These are the defaults; every line may be left out.
 
-# The languages to choose from. The model knows en, ru and uk. With one
-# language nothing is detected.
+# The languages to choose from. With one, nothing is detected. Better changed
+# with `tinyasr-dictate languages add de`, which also downloads the model.
 languages = ["en", "ru"]
 
 # The longest recording, in seconds. Then it stops by itself and the rest is typed.
@@ -21,10 +21,13 @@ paragraphs = false
 # nothing else shows it; or "none".
 notifications = "errors"
 
-# The recognizer's file, and the folder with the models. Without the second:
-# ~/.local/share/tinyasr/models, then /usr/share/tinyasr-dictate/models.
-model = "en-ru-uk.tzf"
+# The folder with the models, instead of ~/.local/share/tinyasr/models and
+# /usr/share/tinyasr-dictate/models.
 #models = "~/.local/share/tinyasr/models"
+
+# The recognizer is found by the languages. This prefers one of tinyasr's where
+# two would do, or names a file of your own.
+#model = "en-ru-uk.tzf"
 
 # The program that types: it gets "--" and the text.
 type_command = "/usr/libexec/omarchy-wtype"

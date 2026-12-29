@@ -1,6 +1,6 @@
 # How it works
 
-One program of about 1000 lines, and other programs for the microphone, the keyboard and notifications. There is no
+One program of about 1300 lines, and other programs for the microphone, the keyboard and notifications. There is no
 service: `start` leaves a background process that ends once the text is typed.
 
     pw-record ──PCM──> recorder thread ──blocks──> recognizer thread ──sentences──> main thread ──> wtype
@@ -12,6 +12,7 @@ service: `start` leaves a background process that ends once the text is typed.
 | `src/main.rs` | The commands |
 | `src/control.rs` | One recording at a time: lock, socket, background process, order of events |
 | `src/recognize.rs` | Language, sentences, cores and threads |
+| `src/models.rs`, `src/models.txt` | Which model has which language; downloading ([the command](LANGUAGES.md)) |
 | `src/outside.rs` | `pw-record`, `notify-send`, `wtype`, the lock screen |
 | `src/config.rs`, `src/text.rs`, `src/wav.rs` | Settings; words to text that is safe to type; WAV files |
 | `vendor/tinyasr` | The recognizer ([why it is here](../vendor/README.md)) |
@@ -52,6 +53,7 @@ the first words are not lost. After `stop` it records 250 ms more, because the l
 
 1. **Language.** tinyasr recognizes in one language at a time and does not guess it. tinylid is asked once there are
    3 s of speech, or 5 s since it began. Then its 30 MB are freed. With one language in the settings this is skipped.
+   The model of the first language is loaded from the start; if another one is needed, it takes its place now.
 2. **Sentences.** tinyasr's full-context pass (`Transcription`, beam 4) is fed in blocks of a quarter of a second. Its
    end-of-turn model judges each pause; a finished sentence comes out after about 1.2 s of silence. Its streaming mode
    would show words sooner, but they change afterwards, and what is typed into another program's field cannot be

@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use crate::config::{Config, Notifications};
 use crate::outside::{self, Notifier, RATE};
 use crate::recognize::Recognizer;
+use crate::text;
 
 /// Recorded on after `stop`: the last word is often still being said, and pw-record hands audio over in blocks.
 const TAIL: Duration = Duration::from_millis(250);
@@ -231,7 +232,7 @@ impl Output<'_> {
     fn piece(&mut self, text: &str) -> bool {
         let first = self.unsent.is_empty();
         if first {
-            let spaced = if self.typed { format!(" {text}") } else { text.to_string() };
+            let spaced = if self.typed && text::spaced(text) { format!(" {text}") } else { text.to_string() };
             let sent = if outside::locked() { Err("the screen is locked".into()) } else { outside::type_text(&self.config.type_command, &spaced) };
             match sent {
                 Ok(()) => {
@@ -240,7 +241,7 @@ impl Output<'_> {
                 }
                 Err(e) => self.why = e,
             }
-        } else {
+        } else if text::spaced(text) {
             self.unsent.push(' ');
         }
         self.unsent.push_str(text);
