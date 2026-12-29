@@ -57,7 +57,8 @@ is cut off, changed. This says nothing about noise: lowering the volume lowers t
 
 - **Accuracy.** There was no test set, only a few recordings read through. Rare words come out wrong ("бульцмана" for
   "Больцмана"). tinyasr publishes its own [word error rates](https://github.com/dkaraush/tinyasr#readme).
-- **The microphone:** all of the above was fed from files.
+- **The microphone.** All of the above was fed from files. Dictating through the microphone works on this phone, but
+  nothing was timed.
 - **Battery.**
 - **32-bit devices.** The armv7 build recognizes English and Russian correctly under `qemu-arm`; its speed on a real
   A5 or A6 is unknown.

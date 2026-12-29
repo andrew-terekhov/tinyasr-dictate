@@ -26,6 +26,8 @@ impl Bench {
         b.tool("wtype", &format!("echo $LC_ALL >>{at}/locale; printf '%s\\0' \"$@\" >>{at}/typed"));
         let models = std::env::var("TINYASR_TEST_MODELS").expect("TINYASR_TEST_MODELS: where are the models?");
         let config = format!("models = \"{models}\"\ntype_command = \"{at}/bin/wtype\"\n{config}");
+        // most tests follow the states through them
+        let config = if config.contains("notifications =") { config } else { config + "\nnotifications = \"all\"" };
         // a key twice is an error: a test's own `models` replaces this one
         let config = if config.matches("models =").count() > 1 { config.split_once('\n').unwrap().1.to_string() } else { config };
         std::fs::write(b.dir.join("config/tinyasr-dictate/config.toml"), config).unwrap();
@@ -338,4 +340,22 @@ fn cancel_drops_sentences_that_wait_for_the_typing() {
     assert_eq!(b.ok(&["cancel"]), "cancelled");
     b.over("What was typed stays in the field");
     assert_eq!(b.texts().len(), 1);
+}
+
+#[test]
+fn only_errors_are_notified_unless_asked() {
+    for (level, fails, expected) in [("errors", false, 0), ("errors", true, 1), ("none", true, 0)] {
+        let b = Bench::new(&format!("quiet-{level}-{fails}"), &play(), &format!("live = false\nnotifications = \"{level}\""));
+        if fails {
+            b.tool("wtype", "exit 1");
+        }
+        b.ok(&["start"]);
+        b.recording();
+        std::thread::sleep(Duration::from_millis(500));
+        b.ok(&["stop"]);
+        b.until("idle", || b.ok(&["status"]) == "idle");
+        std::thread::sleep(Duration::from_millis(300)); // the last notification leaves after the socket
+        assert_eq!(b.read("notified").matches("-p|-e").count(), expected, "{}", b.read("notified"));
+        assert_eq!(b.dir.join("run/tinyasr-dictate/last.txt").exists(), fails);
+    }
 }

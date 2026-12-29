@@ -16,6 +16,11 @@ live = true
 # Careful: in a chat or a terminal a line break is Enter.
 paragraphs = false
 
+# Notifications: "errors", when text could not be typed or there is no
+# microphone; "all", also listening, recognizing and done, for a desktop where
+# nothing else shows it; or "none".
+notifications = "errors"
+
 # The recognizer's file, and the folder with the models. Without the second:
 # ~/.local/share/tinyasr/models, then /usr/share/tinyasr-dictate/models.
 model = "en-ru-uk.tzf"

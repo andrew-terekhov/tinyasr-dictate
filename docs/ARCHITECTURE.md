@@ -71,7 +71,7 @@ such core): a step waits for its slowest part, so small cores would slow the big
 - The text is one argument after `--`, without a shell, so a text like `-M ctrl` is a text.
 - Before each sentence Omarchy's shell is asked whether the screen is locked. Text would land in the password field.
   If the shell does not answer, it is taken as unlocked, since the shell is what draws the lock screen.
-- Notifications carry the state and errors, never the text. There is no log.
+- Notifications carry errors, and states if asked for, never the text. There is no log.
 
 ## Things learned
 

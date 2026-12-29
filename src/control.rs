@@ -11,7 +11,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::config::Config;
+use crate::config::{Config, Notifications};
 use crate::outside::{self, Notifier, RATE};
 use crate::recognize::Recognizer;
 
@@ -104,8 +104,8 @@ pub fn toggle() -> Result<(), String> {
 
 pub fn start() -> Result<(), String> {
     let config = Config::load().inspect_err(|e| {
-        let n = Notifier::new();
-        n.show("Dictation settings are wrong", e, 10.0);
+        let n = Notifier::new(Notifications::Errors);
+        n.error("Dictation settings are wrong", e, 10.0);
         n.close();
     })?;
     for _ in 0..40 {
@@ -187,19 +187,18 @@ fn serve(listener: UnixListener, state: Arc<Mutex<State>>, tx: Sender<Event>) {
 }
 
 fn background(config: Config, lock: File, listener: UnixListener) {
-    let notifier = Notifier::new();
+    let notifier = Notifier::new(config.notifications);
     let state = Arc::new(Mutex::new(State::Recording));
     let mut output = Output { config: &config, typed: false, unsent: String::new(), why: String::new() };
     let end = dictate(&config, listener, &state, &notifier, &mut output);
-    let (title, body, seconds) = match end {
-        End::Cancelled if output.typed => ("Cancelled", "What was typed stays in the field".into(), 3.0),
-        End::Cancelled => ("Cancelled", String::new(), 1.5),
-        _ if !output.unsent.is_empty() => ("Could not type the text", keep(&output.unsent, &output.why), 15.0),
-        End::Failed(e) => ("Dictation failed", e, 8.0),
-        End::Done if output.typed => ("Done", String::new(), 1.5),
-        End::Done => ("No speech heard", String::new(), 8.0),
-    };
-    notifier.show(title, &body, seconds);
+    match end {
+        End::Cancelled if output.typed => notifier.state("Cancelled", "What was typed stays in the field", 3.0),
+        End::Cancelled => notifier.state("Cancelled", "", 1.5),
+        _ if !output.unsent.is_empty() => notifier.error("Could not type the text", &keep(&output.unsent, &output.why), 15.0),
+        End::Failed(e) => notifier.error("Dictation failed", &e, 8.0),
+        End::Done if output.typed => notifier.state("Done", "", 1.5),
+        End::Done => notifier.state("No speech heard", "", 8.0),
+    }
     // from here on the next recording may start; only the notification is still on its way
     *state.lock().unwrap() = State::Over;
     let _ = dir().map(|d| std::fs::remove_file(d.join("socket")));
@@ -264,7 +263,7 @@ fn dictate(
     };
     let limit = Duration::from_secs(config.max_seconds as u64);
     let end = Instant::now() + limit;
-    notifier.show("Listening", "", limit.as_secs_f32() + 5.0);
+    notifier.state("Listening", "", limit.as_secs_f32() + 5.0);
 
     let (tx, rx) = mpsc::channel();
     let (tx1, tx2, state1) = (tx.clone(), tx.clone(), state.clone());
@@ -306,7 +305,7 @@ fn dictate(
         let wait = until.map_or(Duration::from_secs(3600), |t| t.saturating_duration_since(Instant::now()));
         match rx.recv_timeout(wait) {
             Ok(Event::Stop) => {
-                notifier.show("Recognizing", "", 120.0);
+                notifier.state("Recognizing", "", 120.0);
                 until = Some(Instant::now() + TAIL);
             }
             Ok(Event::Cancel) => break End::Cancelled,
@@ -318,7 +317,7 @@ fn dictate(
                         break End::Failed("pw-record ended: no microphone".into());
                     }
                     *s = State::Recognizing; // the microphone went away, or the limit
-                    notifier.show("Recognizing", "", 120.0);
+                    notifier.state("Recognizing", "", 120.0);
                 } else if bytes == 0 {
                     break End::Failed("nothing came from the microphone".into());
                 }
@@ -338,7 +337,7 @@ fn dictate(
                     break End::Done;
                 }
                 if output.piece(&text) && !recorded {
-                    notifier.show("Cannot type the text", "Still recording; the text will be saved to a file", 15.0);
+                    notifier.error("Cannot type the text", "Still recording; the text will be saved to a file", 15.0);
                 }
             }
             Ok(Event::Finished(Ok(()))) => break End::Done,
@@ -348,7 +347,7 @@ fn dictate(
                 let mut s = state.lock().unwrap();
                 if *s == State::Recording {
                     *s = State::Recognizing;
-                    notifier.show("Recognizing", "", 120.0);
+                    notifier.state("Recognizing", "", 120.0);
                 }
                 // SAFETY: the child is not reaped yet, so its number is still its own.
                 unsafe { libc::kill(recorder.id() as i32, libc::SIGINT) };

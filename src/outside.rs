@@ -8,6 +8,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
+use crate::config::Notifications;
+
 pub const RATE: usize = 16_000;
 
 /// Raw PCM from the default microphone, on the child's stdout. It ends with the thread that calls this.
@@ -74,12 +76,13 @@ pub fn save_private(path: &Path, text: &str) -> std::io::Result<()> {
 
 /// One notification whose text changes. A thread of its own sends it: a slow notification service delays nothing.
 pub struct Notifier {
+    which: Notifications,
     tx: Sender<(String, String, u32)>,
     done: Receiver<()>,
 }
 
 impl Notifier {
-    pub fn new() -> Notifier {
+    pub fn new(which: Notifications) -> Notifier {
         let (tx, rx) = mpsc::channel::<(String, String, u32)>();
         let (done_tx, done) = mpsc::channel();
         std::thread::spawn(move || {
@@ -102,10 +105,24 @@ impl Notifier {
             }
             let _ = done_tx.send(());
         });
-        Notifier { tx, done }
+        Notifier { which, tx, done }
     }
 
-    pub fn show(&self, title: &str, body: &str, seconds: f32) {
+    /// What is going on.
+    pub fn state(&self, title: &str, body: &str, seconds: f32) {
+        if self.which == Notifications::All {
+            self.show(title, body, seconds);
+        }
+    }
+
+    /// What went wrong.
+    pub fn error(&self, title: &str, body: &str, seconds: f32) {
+        if self.which != Notifications::None {
+            self.show(title, body, seconds);
+        }
+    }
+
+    fn show(&self, title: &str, body: &str, seconds: f32) {
         let _ = self.tx.send((title.into(), body.into(), (seconds * 1000.0) as u32));
     }
 

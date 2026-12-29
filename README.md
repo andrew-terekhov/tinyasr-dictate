@@ -18,16 +18,20 @@ Bind `toggle` to a key, a button or an icon.
 
 ## On Orchard
 
-`omarchy-dictation-use tinyasr` makes it the dictation engine of Omarchy: then `omarchy-dictation toggle` runs it, and
-so does the microphone key of [pkeys](https://github.com/andrew-terekhov/pkeys). The icon *Dictation* works without
-that.
+`omarchy-dictation-use tinyasr` makes it the dictation engine of Omarchy: then `omarchy-dictation toggle` runs it. The
+icon *Dictation* works without that.
+
+It goes well with [pkeys](https://github.com/andrew-terekhov/pkeys), an on-screen keyboard for phones: its microphone
+key starts and stops dictation, and shows when it listens and when it is still writing. Any other program can
+[ask the same](docs/ARCHITECTURE.md#the-socket).
 
 Two ways to install it:
 
 - **As a package.** The recipe for [OrchardLinux/packages](https://github.com/OrchardLinux/packages) is in
   [`packaging/orchard`](packaging/orchard) ([how it is made](docs/PACKAGING.md)). It is not published there yet.
-- **In the home directory, without root.** `./build.sh arm64 && ./pack.sh` makes `out/tinyasr-dictate-aarch64.tar.gz`.
-  Unpack it on the phone and run `install.sh`; if the models are missing it says how to download them (40 MB).
+- **In the home directory, without root.** Unpack `tinyasr-dictate-aarch64.tar.gz` from the
+  [latest release](https://github.com/andrew-terekhov/tinyasr-dictate/releases/latest) on the phone (or make it with
+  `./build.sh arm64 && ./pack.sh`) and run `install.sh`; if the models are missing it says how to download them (40 MB).
   `uninstall.sh` removes everything but the models and settings you changed.
 
 ## Good to know
@@ -40,6 +44,7 @@ Two ways to install it:
 - A line break is typed as a space, so nothing is sent by accident.
 - If typing fails, the rest of the text is kept in `$XDG_RUNTIME_DIR/tinyasr-dictate/last.txt`, readable only by you,
   and a notification says so. Notifications never contain the text.
+- There are no other notifications. Where nothing shows that it listens, set `notifications = "all"`.
 
 ## Settings
 
@@ -49,6 +54,7 @@ Two ways to install it:
     max_seconds = 300            # then the recording stops by itself
     live = true                  # false: all the text at the end, not sentence by sentence
     paragraphs = false           # true: with paragraphs, always at the end; a line break is Enter
+    notifications = "errors"     # or "all", or "none"
     model = "en-ru-uk.tzf"
     models = "..."               # default: ~/.local/share/tinyasr/models, then /usr/share/tinyasr-dictate/models
     type_command = "/usr/libexec/omarchy-wtype"

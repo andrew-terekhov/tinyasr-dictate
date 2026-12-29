@@ -7,6 +7,15 @@ use serde::Deserialize;
 /// The user's own models (`dist/install.sh`), then those of the package.
 const MODELS: [&str; 2] = ["~/.local/share/tinyasr/models", "/usr/share/tinyasr-dictate/models"];
 
+/// Which notifications there are. States are for those whose keyboard or bar does not show them.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Notifications {
+    None,
+    Errors,
+    All,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -16,6 +25,7 @@ pub struct Config {
     /// Type sentence by sentence while recording.
     pub live: bool,
     pub paragraphs: bool,
+    pub notifications: Notifications,
     /// Where the unpacked models are. None: the first of `MODELS` that has them.
     pub models: Option<PathBuf>,
     /// The recognizer's file name in `models`.
@@ -30,6 +40,7 @@ impl Default for Config {
             max_seconds: 300,
             live: true,
             paragraphs: false,
+            notifications: Notifications::Errors,
             models: None,
             model: "en-ru-uk.tzf".into(),
             type_command: "/usr/libexec/omarchy-wtype".into(),
@@ -108,7 +119,7 @@ mod tests {
 
     #[test]
     fn mistakes_are_reported() {
-        for bad in ["langauges = [\"ru\"]", "languages = []", "max_seconds = 0", "paragraphs = 1", "x"] {
+        for bad in ["langauges = [\"ru\"]", "languages = []", "max_seconds = 0", "paragraphs = 1", "notifications = \"some\"", "x"] {
             assert!(Config::parse(bad).is_err(), "{bad}");
         }
     }
